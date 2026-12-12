@@ -105,7 +105,7 @@ radial-gradient(120% 100% at 55% 45%,#0c1c24 0,#0a1620 55%,#060c13 100%)}
 .ls-h nav [aria-pressed=true]{color:var(--ivory);text-decoration:underline;text-underline-offset:5px}
 .ix-h{display:grid;grid-template-columns:4em 7.5em minmax(0,1fr) minmax(0,13em) 6em 2em;gap:16px;padding:10px 0;border-top:1px solid var(--ivory);border-bottom:1px solid var(--rule);color:var(--sub)}
 .it{display:grid;grid-template-columns:4em 7.5em minmax(0,1fr) minmax(0,13em) 6em 2em;gap:16px;padding:24px 0;border-bottom:1px solid var(--rule);text-decoration:none;color:inherit;align-items:baseline}
-.it:hover{background:#ffffff08}
+a.it:hover{background:#ffffff08}.it.off{opacity:.38;cursor:default}
 .it .t{font-family:"Hahmlet",serif;font-size:clamp(21px,2.3vw,28px);line-height:1.3;letter-spacing:-.02em}
 .it .s{color:var(--sub);font-size:15px;margin-top:4px}
 .it .tags{color:var(--sub);margin-top:10px}
@@ -4349,6 +4349,7 @@ const RECORDS=[
 {slug:'postech-special',no:4,type:'교육',title:'POSTECH 실시간 특강',short:'실시간 특강',sub:'현업자 특강',venue:'POSTECH',city:'실시간 온라인 (Zoom)',date:'2026.12.11',tags:['특강','현업자','AI 활용']}
 ];
 const TYPES=['전시','글','교육'];
+const OPEN=['ai-2026'];
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const view=document.getElementById('view');
 const now=new Date();
@@ -4372,10 +4373,9 @@ function renderHome(){
 function renderList(){
   document.getElementById('filters').innerHTML=['전체',...TYPES].map(t=>'<button type="button" data-f="'+esc(t)+'" aria-pressed="'+(t===filter)+'">'+esc(t)+'</button>').join('');
   const list=RECORDS.filter(r=>filter==='전체'||r.type===filter).sort((a,b)=>b.no-a.no);
-  document.getElementById('rows').innerHTML=list.length?list.map(r=>
-    '<a class="it" href="#'+esc(r.slug)+'"><span class="no mono">'+String(r.no).padStart(3,'0')+'</span><span class="mono">'+esc(r.date)+'</span>'+
+  document.getElementById('rows').innerHTML=list.length?list.map(r=>{const on=OPEN.includes(r.slug);return (on?'<a class="it" href="#'+esc(r.slug)+'">':'<div class="it off" aria-disabled="true">')+'<span class="no mono">'+String(r.no).padStart(3,'0')+'</span><span class="mono">'+esc(r.date)+'</span>'+
     '<div><div class="t">'+esc(r.title)+'</div><div class="s">'+esc(r.sub)+'</div><div class="tags mono">'+r.tags.map(esc).join(', ')+'</div></div>'+
-    '<span>'+esc(r.venue)+'<br><span style="color:var(--sub)">'+esc(r.city)+'</span></span><span class="mono">'+esc(r.type)+'</span><span class="arr" aria-hidden="true">↗</span></a>').join('')
+    '<span>'+esc(r.venue)+'<br><span style="color:var(--sub)">'+esc(r.city)+'</span></span><span class="mono">'+esc(r.type)+'</span><span class="arr" aria-hidden="true">'+(on?'↗':'')+'</span>'+(on?'</a>':'</div>')}).join('')
     :'<p class="empty">'+esc(filter)+' 분류의 기록은 아직 없어요.</p>';
 }
 
@@ -4419,8 +4419,8 @@ function fitTitle(){
 function route(){
   const slug=location.hash.slice(1);
   const SUB={'postech-special-s01':'실시간 특강 1회차 현업자가 들려주는 AI 활용과 취업 이야기','physical-ai-c02':'제2교과 AI 모델의 원리와 선택','physical-ai-c02-s1':'제2교과 1차시 토큰과 언어모델의 예측','physical-ai-c02-s2':'제2교과 2차시 Transformer와 Attention','physical-ai-c02-s3':'제2교과 3차시 Context의 구성','physical-ai-c02-s4':'제2교과 4차시 Embedding: 텍스트·이미지를 벡터로 표현하기','physical-ai-c02-s5':'제2교과 5차시 멀티모달 Foundation Model과 VLM','physical-ai-c02-s6':'제2교과 6차시 VLA와 로봇 Foundation Model','physical-ai-c02-s7':'제2교과 7차시 과제 요구사항에 따른 모델 비교·선택','manabe-room-a':'「생성의 조건」 전시실 A','manabe-room-b':'「과거의 지속」 전시실 B','manabe-room-c':'「응답과 응답 사이」 전시실 C','physical-ai-c01':'제1교과 산업·업무와 AI 적용 기회','physical-ai-c01-s1':'제1교과 1차시 제조 가치사슬과 현장의 업무','physical-ai-c01-s2':'제1교과 2차시 피지컬 AI의 적용 범위와 현장 도입 조건','physical-ai-c01-s3':'제1교과 3차시 AI·ML·Foundation Model의 역할','physical-ai-c01-s4':'제1교과 4차시 AI 제품의 다섯 요소','physical-ai-c01-s5':'제1교과 5차시 AI Taxonomy로 업무의 적용 기회 찾기','physical-ai-c01-s6':'제1교과 6차시 적용 후보의 효과·데이터·실행 가능성 비교'};
-  if(SUB[slug]){view.replaceChildren(document.getElementById('sub-'+slug).content.cloneNode(true));document.body.className='dark';document.title=SUB[slug];onHome=false;setupNotes(slug);window.scrollTo(0,0);return}
-  const rec=RECORDS.find(r=>r.slug===slug);
+  if(SUB[slug]&&OPEN.some(o=>slug.startsWith(o))){view.replaceChildren(document.getElementById('sub-'+slug).content.cloneNode(true));document.body.className='dark';document.title=SUB[slug];onHome=false;setupNotes(slug);window.scrollTo(0,0);return}
+  const rec=RECORDS.find(r=>r.slug===slug&&OPEN.includes(r.slug));
   if(!rec&&slug==='records'&&onHome){document.getElementById('records').scrollIntoView({behavior:'smooth'});return}
   view.replaceChildren(document.getElementById(rec?'rec-'+rec.slug:'tpl-home').content.cloneNode(true));
   document.body.className='dark';
